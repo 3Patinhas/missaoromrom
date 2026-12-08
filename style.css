@@ -1,0 +1,31 @@
+:root { --bg1:#173a63; --bg2:#0f1f33; --ink:#f3f4f6; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+html, body { margin:0; color:var(--ink); font-family:ui-monospace, "SF Mono", Menlo, monospace; overscroll-behavior:none; touch-action:manipulation; background:var(--bg2); }
+body { min-height:100dvh; display:flex; justify-content:center; background:radial-gradient(120% 80% at 50% 0%, var(--bg1), var(--bg2));
+  padding:max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+main { width:100%; max-width:460px; display:flex; flex-direction:column; gap:14px; }
+canvas { width:100%; display:block; aspect-ratio:160/144; image-rendering:pixelated; image-rendering:crisp-edges; touch-action:none;
+  border:4px solid #0a121d; border-radius:12px; box-shadow:0 0 0 2px #36557f, 0 10px 24px rgba(0,0,0,.45); background:#000; }
+
+.controls { display:flex; justify-content:space-between; align-items:center; padding:4px 4px 0; }
+
+/* analógico: base fixa + anel que gira para onde o dedo aponta + pino que segue o toque */
+.stick { position:relative; width:168px; height:168px; border-radius:50%; touch-action:none; flex:none;
+  background:radial-gradient(circle at 50% 40%, #2b4163 0%, #1a2a43 62%, #12203a 100%);
+  border:4px solid #0a121d; box-shadow:0 0 0 2px #36557f, inset 0 6px 14px rgba(0,0,0,.45), 0 5px 0 #0a121d; }
+.stick::before { content:""; position:absolute; inset:18px; border-radius:50%; border:2px dashed rgba(160,190,230,.25); }
+.ring { position:absolute; inset:6px; border-radius:50%; transition:transform .06s linear; }
+.ring i { position:absolute; left:50%; top:2px; width:0; height:0; margin-left:-9px; border-left:9px solid transparent; border-right:9px solid transparent; border-bottom:14px solid #ffd84a; filter:drop-shadow(0 2px 0 #0a121d); }
+.knob { position:absolute; left:50%; top:50%; width:62px; height:62px; margin:-31px 0 0 -31px; border-radius:50%;
+  background:radial-gradient(circle at 38% 30%, #7fa2d6, #3d5f93 70%); border:3px solid #0a121d; box-shadow:0 5px 0 #0a121d, inset 0 -4px 0 rgba(0,0,0,.25); will-change:transform; }
+.stick.active .knob { background:radial-gradient(circle at 38% 30%, #a5c2ec, #5a82bd 70%); box-shadow:0 2px 0 #0a121d, inset 0 -4px 0 rgba(0,0,0,.25); }
+.stick.active .ring i { border-bottom-color:#fff3a8; }
+
+/* botões de ação */
+.ab { position:relative; width:172px; height:168px; flex:none; }
+button { font:inherit; color:var(--ink); border:0; touch-action:none; cursor:pointer; border-radius:50%; width:80px; height:80px; position:absolute; padding:0; font-size:26px; font-weight:bold; }
+button.a { right:0; top:6px; background:#c94b3f; box-shadow:0 6px 0 #6e2620, 0 0 0 3px #0a121d; }
+button.b { left:0; bottom:6px; background:#2f7fc4; box-shadow:0 6px 0 #1d4468, 0 0 0 3px #0a121d; display:flex; align-items:center; justify-content:center; }
+button.b svg { width:54px; height:54px; display:block; }
+button.a.down { background:#de6c60; box-shadow:0 1px 0 #6e2620, 0 0 0 3px #0a121d; transform:translateY(5px); }
+button.b.down { background:#4f9be0; box-shadow:0 1px 0 #1d4468, 0 0 0 3px #0a121d; transform:translateY(5px); }
