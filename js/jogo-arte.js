@@ -95,7 +95,6 @@ A.world = mk(F.W, 144);
   rr(c, T.x, CT, T.w, 3, '#d94f4f'); rr(c, T.x, CT, T.w, 1, '#f08080');
   for (let y = CT + 3; y < CT + 15; y += 4) for (let x = T.x; x < T.x + T.w; x += 4) rr(c, x, y, 4, 4, (((x - T.x) / 4 + (y - CT - 3) / 4) | 0) % 2 ? '#d94f4f' : '#fff3f0');
   rr(c, T.x, CT + 15, T.w, 2, '#a83a3a');
-  ell(c, F.ham.x, CT - 1, 10, 2, '#f4f7fa'); ell(c, F.ham.x, CT - 1, 7, 1, '#dfe6ec');
 })();
 
 /* ---------- sprites dinâmicos ---------- */
@@ -122,9 +121,31 @@ A.drawTreat = (ctx, x, y, t) => {                       // peixinho dourado
 const HEART = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
 A.drawHeart = (ctx, x, y, full) => HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '1') {
   ctx.fillStyle = full ? (j < 2 && i < 3 ? '#ff8a80' : '#e8453c') : '#2a1a2a'; ctx.fillRect(x + i, y + j, 1, 1); } });
-A.drawHam = (ctx, x, y) => {
-  ell(ctx, x - 1, y - 6, 7, 4, '#a8403a'); ell(ctx, x - 1, y - 6, 6, 3, '#d9605a'); ell(ctx, x - 3, y - 7, 3, 1, '#f2a79e');
-  ctx.fillStyle = '#f4ecd8'; ctx.fillRect(x + 5, y - 7, 5, 2); ctx.fillRect(x + 9, y - 9, 2, 2); ctx.fillRect(x + 9, y - 5, 2, 2);
+A.drawPlatter = (ctx, x, y, hasHam) => {                 // bandeja de frios: presunto, queijo e azeitonas
+  x = Math.round(x); y = Math.round(y);
+  ell(ctx, x, y - 2, 12, 3, '#6f7886'); ell(ctx, x, y - 3, 11, 2, '#c9d2dc'); ell(ctx, x, y - 3, 9, 1, '#e9eef3');
+  if (hasHam) [[-8, -5], [-5, -6], [-2, -5]].forEach(([dx, dy]) => { ell(ctx, x + dx, y + dy, 3, 2, '#c8656c'); ell(ctx, x + dx, y + dy, 2, 1, '#f0a3a8'); });
+  ctx.fillStyle = '#b9871c'; ctx.fillRect(x + 3, y - 6, 6, 4); ctx.fillRect(x + 4, y - 7, 4, 1);
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 4, y - 6, 4, 3); ctx.fillRect(x + 5, y - 7, 2, 1);
+  ctx.fillStyle = '#d9a520'; ctx.fillRect(x + 5, y - 5, 1, 1); ctx.fillRect(x + 7, y - 4, 1, 1);
+  ctx.fillStyle = '#4a6b2a'; ctx.fillRect(x + 9, y - 5, 2, 2); ctx.fillStyle = '#d94f4f'; ctx.fillRect(x + 10, y - 5, 1, 1);
+};
+A.drawTag = (ctx, x, y, text, sway) => {                  // etiqueta de papel pendurada por um barbante
+  const w = G.textWidth(text) + 6, bx = Math.round(x - w / 2 + sway), by = Math.round(y);
+  ctx.fillStyle = '#8a6a44'; ctx.fillRect(Math.round(x), by + 11, 1, 10);
+  ctx.fillStyle = '#6b3f1c'; ctx.fillRect(bx - 1, by - 1, w + 2, 12); ctx.fillStyle = '#f7efd8'; ctx.fillRect(bx, by, w, 10);
+  ctx.fillStyle = '#e4d6b0'; ctx.fillRect(bx, by + 9, w, 1); ctx.fillStyle = '#6b3f1c'; ctx.fillRect(bx + w - 3, by + 1, 2, 2);
+  G.drawText(ctx, text, bx + 3, by + 3, '#6b3f1c');
+};
+A.drawGlass = (ctx, x, y, state, t) => {                  // copo: em pé, balançando ou caindo de lado
+  x = Math.round(x); y = Math.round(y);
+  if (state === 'fall') {
+    ctx.fillStyle = '#7fb4cc'; ctx.fillRect(x - 3, y - 5, 6, 5); ctx.fillStyle = '#d6f1fb'; ctx.fillRect(x - 2, y - 4, 4, 3); ctx.fillStyle = '#fff'; ctx.fillRect(x - 2, y - 4, 1, 1);
+    return;
+  }
+  const ox = state === 'wobble' ? (((t >> 1) & 1) ? 1 : -1) : 0;
+  ctx.fillStyle = '#7fb4cc'; ctx.fillRect(x - 2 + ox, y - 6, 5, 6); ctx.fillStyle = '#d6f1fb'; ctx.fillRect(x - 1 + ox, y - 5, 3, 4);
+  ctx.fillStyle = '#fff'; ctx.fillRect(x - 1 + ox, y - 5, 1, 3); ctx.fillStyle = '#a9dcf0'; ctx.fillRect(x - 1 + ox, y - 2, 3, 1);
 };
 A.drawFlame = (ctx, x, y, st, h, t) => {
   if (st === 'idle') { ctx.fillStyle = '#6fb8ff'; ctx.fillRect(x - 1, y - 3, 3, 3); ctx.fillStyle = '#d6ecff'; ctx.fillRect(x, y - 2, 1, 1); return; }
@@ -139,13 +160,13 @@ A.drawFlame = (ctx, x, y, st, h, t) => {
     if (hw > 2 && i < h - 4) { ctx.fillStyle = '#ffe066'; ctx.fillRect(x - hw + 2, yy, hw * 2 - 3, 1); }
   }
 };
-A.drawCrate = (ctx, x, y, shake, open, t) => {           // caixa onde a Tina está presa
-  const ox = shake ? (((t >> 1) & 1) ? 1 : -1) : 0, bx = Math.round(x) - 8 + ox;
+A.drawCrate = (ctx, x, y, ox, open) => {                 // caixa onde a Tina está presa (ox: balanço de -1 a 1)
+  const bx = Math.round(x) - 8 + ox;
   ctx.fillStyle = '#6b4220'; ctx.fillRect(bx - 1, y - 15, 18, 15); ctx.fillStyle = '#c9954c'; ctx.fillRect(bx, y - 14, 16, 14);
   ctx.fillStyle = '#e8c58a'; ctx.fillRect(bx + 7, y - 14, 2, 14); ctx.fillStyle = '#6b4220'; [3, 6, 9].forEach(i => ctx.fillRect(bx + 2 + (i > 6 ? 8 : 0), y - 9 + (i % 3), 3, 1));
   if (open) {                                           // abas abertas
     ctx.fillStyle = '#6b4220'; ctx.fillRect(bx - 6, y - 21, 7, 2); ctx.fillRect(bx + 15, y - 21, 7, 2); ctx.fillRect(bx - 1, y - 16, 1, 2); ctx.fillRect(bx + 16, y - 16, 1, 2);
     ctx.fillStyle = '#c9954c'; ctx.fillRect(bx - 5, y - 20, 6, 1); ctx.fillRect(bx + 15, y - 20, 6, 1);
-  } else { ctx.fillStyle = '#6b4220'; ctx.fillRect(bx - 1, y - 16, 18, 2); ctx.fillStyle = '#e0b070'; ctx.fillRect(bx, y - 15, 16, 1); }
+  } else { const lid = ox > 0 ? 1 : 0; ctx.fillStyle = '#6b4220'; ctx.fillRect(bx - 1, y - 16 - lid, 18, 2); ctx.fillStyle = '#e0b070'; ctx.fillRect(bx, y - 15 - lid, 16, 1); }
 };
 })();

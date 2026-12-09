@@ -4,7 +4,7 @@
 const G = window.G, F = G.FASE1, A = G.Arte, W = 160, H = 144, FY = F.FY, CT = F.CT;
 const stage = document.getElementById('stage'), sg = stage.getContext('2d');
 sg.imageSmoothingEnabled = false;
-const NEXT_PAGE = null;                    // ex.: './fase2.html' quando existir
+const NEXT_PAGE = './fase2.html';
 const GRAV = 0.28, MAXFALL = 5.2, JUMP = -4.7, RUN = 1.25, HW = 5, HH = 11;
 const INTRO = 'Mamãe e papai foram passear e as meninas estão à solta, contudo, esse universo felino é mais complexo que imaginávamos, vamos observar de perto o que estão fazendo, e de quebra ajudar a Mia encontrar suas irmãs.';
 const MSG_CHICO = 'Você foi sugado pelo Chico, tente novamente';
@@ -32,6 +32,7 @@ const sfx = {
   hurt: () => tone('sawtooth', 380, 70, 0.28, 0.2), whoosh: () => tone('sawtooth', 90, 200, 0.35, 0.05),
   chomp: k => tone('square', 200, 110, 0.07, 0.14, k * 0.12), tap: () => tone('sine', 900, 500, 0.12, 0.15),
   fanfare: () => [523, 659, 784, 1047].forEach((f, k) => tone('triangle', f, f, 0.14, 0.2, k * 0.11)),
+  clink: () => { tone('triangle', 1900, 2700, 0.07, 0.12); tone('triangle', 2500, 1500, 0.1, 0.1, 0.05); tone('square', 3100, 2200, 0.05, 0.04, 0.09); },
   blip: () => tone('square', 700, 700, 0.03, 0.05), sad: () => [392, 330, 262].forEach((f, k) => tone('triangle', f, f * 0.96, 0.22, 0.18, k * 0.2))
 };
 
@@ -42,7 +43,7 @@ function newRun() {
     robots: F.robots.map((r, i) => ({ ...r, x: r.x1 + (r.x2 - r.x1) * (0.2 + 0.3 * (i % 2)), dir: i % 2 ? -1 : 1 })),
     treats: F.treats.map(([x, y]) => ({ x, y, got: false })), got: 0, combo: 0,
     tapOpen: true, fridgeOpen: false, ateHam: false, boxOpen: false, tina: null,
-    banner: { text: F.stages[0].name, t: 150 }, stageIdx: 0, cam: 0, shake: 0, parts: [], floats: [], jbuf: 0, hint: false, deadBy: null
+    glasses: F.glasses.map(([x, y]) => ({ x, y, y0: y, st: 'idle', t: 0, vy: 0 })), cam: 0, shake: 0, parts: [], floats: [], jbuf: 0, hint: false, deadBy: null
   };
 }
 function startRun() { newRun(); mode = 'play'; fade = 30; }
@@ -81,10 +82,6 @@ function updateCat() {
   if (c.inv > 0) c.inv--; if (c.lock > 0) c.lock--;
   if (c.eat > 0) { c.eat--; if (c.eat === 25) { S.ateHam = true; sfx.chomp(0); sfx.chomp(1); sfx.chomp(2); c.bubble = { text: 'NHAM!', t: 50 }; } }
   if (c.bubble && --c.bubble.t <= 0) c.bubble = null;
-  // etapa atual
-  const idx = c.x >= F.stages[2].x ? 2 : c.x >= F.stages[1].x ? 1 : 0;
-  if (idx !== S.stageIdx) { S.stageIdx = idx; S.banner = { text: F.stages[idx].name, t: 150 }; }
-  if (S.banner && --S.banner.t <= 0) S.banner = null;
   // petiscos
   S.treats.forEach(t => { if (!t.got && Math.abs(c.x - t.x) < 8 && Math.abs(c.y - 6 - t.y) < 10) { t.got = true; S.got++; sfx.treat(S.combo++); for (let i = 0; i < 4; i++) spark(t.x, t.y, '#fff3a0'); } });
   if (c.ground) S.combo = 0;
@@ -94,17 +91,29 @@ function hurt(srcX, why) {
   const c = S.cat; if (c.inv > 0) return;
   c.lives--; c.inv = 110; c.vy = -3.2; c.vx = (c.x < srcX ? -1 : 1) * 2.2; S.shake = 8; sfx.hurt(); S.deadBy = why;
   for (let i = 0; i < 6; i++) spark(c.x, c.y - 6, '#ff6b5a');
-  if (c.lives <= 0) { mode = 'dead'; deadT = 0; S.banner = null; sfx.sad(); }
+  if (c.lives <= 0) { mode = 'dead'; deadT = 0; sfx.sad(); }
 }
 const flameState = (f, t) => { const u = (t + f.phase) % 200; if (u < 90) return ['idle', 0]; if (u < 130) return ['warn', 0]; const e = u - 130; return ['erupt', Math.round(34 * Math.min(1, e / 8) * (e > 60 ? (70 - e) / 10 : 1))]; };
 function updateWorld() {
   S.robots.forEach(r => { r.x += r.dir * r.sp; if (r.x > r.x2) { r.x = r.x2; r.dir = -1; } if (r.x < r.x1) { r.x = r.x1; r.dir = 1; } });
   F.flames.forEach(f => { if ((tick + f.phase) % 200 === 130 && Math.abs(f.x - (S.cam + 80)) < 110) sfx.whoosh(); });
   if (S.shake > 0) S.shake--;
+  updateGlasses();
   S.parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.t--; }); S.parts = S.parts.filter(p => p.t > 0);
   S.floats.forEach(f => { f.y -= 0.3; f.t--; }); S.floats = S.floats.filter(f => f.t > 0);
   const t = S.tina;
   if (t) { t.t++; if (!t.landed) { t.vy += GRAV; t.y += t.vy; t.x += t.vx; if (t.y >= CT && t.vy > 0) { t.y = CT; t.landed = true; t.vx = 0; sfx.meow(); t.bubble = { text: 'MIAU!', t: 80 }; } } else if (t.bubble && --t.bubble.t <= 0) t.bubble = null; }
+}
+function updateGlasses() {
+  const c = S.cat;
+  S.glasses.forEach(g => {
+    if (g.st === 'idle') { if (Math.abs(c.x - g.x) < 24 && Math.abs(c.y - g.y0) < 26) { g.st = 'wobble'; g.t = 0; } }
+    else if (g.st === 'wobble') { if (++g.t > 22) { g.st = 'fall'; g.vy = 0; } }
+    else if (g.st === 'fall') {
+      g.x += 0.6; g.vy += 0.3; g.y += g.vy;
+      if (g.y >= CT) { g.y = CT; g.st = 'gone'; sfx.clink(); for (let i = 0; i < 8; i++) spark(g.x, CT - 2, i % 2 ? '#d6f1fb' : '#7fb4cc'); }
+    }
+  });
 }
 function checkHazards() {
   const c = S.cat;
@@ -123,12 +132,16 @@ function nearInteract(c) {
   return null;
 }
 function float(x, y, text) { S.floats.push({ x, y, text, t: 55 }); }
-function actionA() {
+function goNext() { if (NEXT_PAGE) window.location.href = NEXT_PAGE; }
+function advance() {                                      // A ou B nas telas de texto
   audio();
-  if (mode === 'intro') { if (introN < INTRO.length) introN = INTRO.length; else startRun(); return; }
-  if (mode === 'dead') { if (deadT > 40) startRun(); return; }
-  if (mode === 'end') { startRun(); return; }
-  if (mode !== 'play') return;
+  if (mode === 'intro') { if (introN < INTRO.length) introN = INTRO.length; else startRun(); }
+  else if (mode === 'dead') { if (deadT > 40) startRun(); }
+  else if (mode === 'end') goNext();
+}
+function interact() {                                     // botão B
+  audio();
+  if (mode !== 'play') { advance(); return; }
   const c = S.cat; if (c.lock > 0 || c.eat > 0) return;
   const what = nearInteract(c);
   if (what === 'ham') { c.eat = 50; c.lock = 50; c.dir = F.ham.x >= c.x ? 1 : -1; }
@@ -140,7 +153,7 @@ function actionA() {
   else if (what === 'fridge') { S.fridgeOpen = true; sfx.tap(); [[44, 114], [53, 107], [62, 114]].forEach(([x, y]) => S.treats.push({ x, y, got: false })); float(24, 60, 'BRRR!'); }
   else { c.bubble = { text: 'MIAU!', t: 50 }; sfx.meow(); }
 }
-function jumpPress() { audio(); jumpHeld = true; if (mode === 'play') S.jbuf = 7; else if (mode === 'intro') actionA(); }
+function jumpPress() { audio(); jumpHeld = true; if (mode === 'play') S.jbuf = 7; else advance(); }   // botão A
 
 /* ---------- atualização ---------- */
 function update() {
@@ -173,7 +186,7 @@ function drawCatSprite(cat, x, y, dir, pose, tail, alpha) {
   if (dir < 0) { sg.save(); sg.translate(px, 0); sg.scale(-1, 1); sg.drawImage(img, -8, py - 16); sg.restore(); } else sg.drawImage(img, px - 8, py - 16);
   sg.globalAlpha = 1;
 }
-function drawABadge(x, y) { G.disc(sg, x, y, 5, '#1b2a3a'); G.disc(sg, x, y, 4, '#d4665a'); G.drawText(sg, 'A', x - 1, y - 2, '#fff'); }
+function drawBBadge(x, y) { G.disc(sg, x, y, 5, '#1b2a3a'); G.disc(sg, x, y, 4, '#3f7fd4'); G.drawText(sg, 'B', x - 1, y - 2, '#fff'); }
 function drawPlay() {
   const cam = Math.round(S.cam), sx = S.shake > 0 ? ((tick & 1) ? 1 : -1) : 0, c = S.cat, tail = ((tick / 22) | 0) % 2 ? 'A' : 'B';
   sg.drawImage(A.wall, -Math.round(S.cam * 0.5), 0);
@@ -185,36 +198,39 @@ function drawPlay() {
   }
   S.treats.forEach(t => { if (!t.got) A.drawTreat(sg, t.x, t.y, tick); });
   F.flames.forEach(f => { const [st, h] = flameState(f, tick); A.drawFlame(sg, f.x, CT - 3, st, h, tick); });
-  if (!S.ateHam || c.eat > 25) A.drawHam(sg, F.ham.x, F.ham.y - 1);
+  S.glasses.forEach(g => { if (g.st !== 'gone') A.drawGlass(sg, g.x, g.y, g.st, g.t || tick); });
+  A.drawPlatter(sg, F.ham.x, F.ham.y, !S.ateHam || c.eat > 25);
+  if (!S.ateHam && mode === 'play' && near(c, F.ham.x, F.ham.y, 34)) A.drawTag(sg, F.ham.x, F.ham.y - 36, 'PRESUNTO', (tick >> 5) & 1);
   const t = S.tina;
-  if (!S.boxOpen || !t) A.drawCrate(sg, F.crate.x, F.crate.y, true, false, tick * (S.ateHam ? 2 : 1));
-  else A.drawCrate(sg, F.crate.x, F.crate.y, false, true, tick);
-  S.robots.forEach(r => { A.drawRobot(sg, r.x, FY, r.dir, tick); if (Math.abs(r.x - c.x) < 70 && !r.under) G.drawTextOutlined(sg, 'CHICO', Math.round(r.x - 10), FY - 17, '#ffd0c8', '#3b2314'); });
+  if (!S.boxOpen || !t) {                                  // caixa balança de leve de tempos em tempos (mais rápido depois do presunto)
+    const per = S.ateHam ? 70 : 120, u = tick % per, amp = u < 26 ? 1 - u / 26 : 0;
+    A.drawCrate(sg, F.crate.x, F.crate.y, Math.round(Math.sin(u * 0.8) * amp * 1.2), false);
+  } else A.drawCrate(sg, F.crate.x, F.crate.y, 0, true);
+  S.robots.forEach((r, ri) => { A.drawRobot(sg, r.x, FY, r.dir, tick); if (ri === 0 && Math.abs(r.x - c.x) < 70) G.drawTextOutlined(sg, 'CHICO', Math.round(r.x - 10), FY - 17, '#ffd0c8', '#3b2314'); });
   if (t) { drawCatSprite(TINA, t.x, t.y, -1, t.landed ? 'stand' : 'w1', tail); if (t.bubble) bubble(t.bubble.text, Math.round(t.x), Math.round(t.y) - 36); }
   const air = !c.ground, pose = mode === 'dead' ? 'lie' : air ? (c.vy < 0 ? 'w1' : 'w2') : Math.abs(c.vx) > 0.2 ? ((c.step / 5 | 0) % 2 ? 'w1' : 'w2') : 'stand';
   const bob = c.eat > 0 ? ((tick >> 2) & 1) : 0;
   if (!(c.inv > 0 && (tick >> 2) & 1)) drawCatSprite(MIA, c.x, c.y + bob, c.dir, pose, tail);
   if (c.bubble) bubble(c.bubble.text, Math.round(c.x), Math.round(c.y) - 38);
-  else if (S.hint && c.lock <= 0 && c.eat <= 0 && mode === 'play') drawABadge(Math.round(c.x) + 12, Math.round(c.y) - 24 - ((tick >> 4) & 1));
+  else if (S.hint && c.lock <= 0 && c.eat <= 0 && mode === 'play') drawBBadge(Math.round(c.x) + 12, Math.round(c.y) - 24 - ((tick >> 4) & 1));
   S.parts.forEach(p => { sg.fillStyle = p.col; sg.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); });
   S.floats.forEach(f => G.drawTextOutlined(sg, f.text, Math.round(f.x - G.textWidth(f.text) / 2), Math.round(f.y), '#fff', '#1b2a3a'));
   sg.restore();
   // HUD
   for (let i = 0; i < 3; i++) A.drawHeart(sg, 5 + i * 9, 5, i < c.lives);
   A.drawTreat(sg, W - 34, 8, 0); G.drawTextOutlined(sg, 'x' + String(S.got).padStart(2, '0'), W - 26, 5, '#fff', '#1b2a3a');
-  if (S.banner) { const a = Math.min(1, S.banner.t / 20); sg.globalAlpha = a; sg.fillStyle = 'rgba(15,23,34,0.72)'; sg.fillRect(8, 22, W - 16, 13); sg.globalAlpha = a; center(S.banner.text, 26, '#ffe9a8'); sg.globalAlpha = 1; }
 }
 function button(x, y, w, label, hot) {
   sg.fillStyle = '#3b2314'; sg.fillRect(x - 1, y - 1, w + 2, 16); sg.fillStyle = hot ? '#d9984f' : '#c98a4a'; sg.fillRect(x, y, w, 14); sg.fillStyle = '#e8b676'; sg.fillRect(x, y, w, 1);
   sg.fillStyle = '#6b3f1c'; sg.fillRect(x, y + 13, w, 1); G.drawText(sg, label, x + Math.round((w - G.textWidth(label)) / 2), y + 5, '#fff6d8');
 }
-const BTN = { restart: { x: 40, y: 104, w: 80 }, again: { x: 14, y: 112, w: 62 }, menu: { x: 84, y: 112, w: 62 } };
+const BTN = { restart: { x: 40, y: 104, w: 80 }, next: { x: 24, y: 98, w: 112 }, again: { x: 14, y: 118, w: 62 }, menu: { x: 84, y: 118, w: 62 } };
 function drawIntro() {
   sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H);
   const lines = G.wrapText(INTRO.slice(0, introN).toUpperCase() + (introN < INTRO.length ? '' : ''), 33), full = G.wrapText(INTRO.toUpperCase(), 33);
   // quebra de linha estável: usa o texto completo para decidir onde quebrar
   let used = 0; full.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, introN - used)); used += ln.length + 1; if (part) G.drawText(sg, part, 14, 24 + i * 9, '#f4ecd8'); });
-  if (introN >= INTRO.length && (tick >> 5) % 2 === 0) center('APERTE A PARA COMEÇAR', 126, '#ffd84a');
+  if (introN >= INTRO.length && (tick >> 5) % 2 === 0) center('APERTE A OU B PARA COMEÇAR', 126, '#ffd84a');
 }
 function drawDead() {
   drawPlay(); const a = Math.min(0.78, deadT / 30 * 0.78); sg.fillStyle = 'rgba(8,10,16,' + a + ')'; sg.fillRect(0, 0, W, H);
@@ -225,9 +241,10 @@ function drawDead() {
 }
 function drawEnd() {
   sg.fillStyle = '#0f1722'; sg.fillRect(0, 0, W, H);
-  center('FASE 1', 22, '#ffd84a', 2, '#6b3f1c'); center('COMPLETA!', 38, '#fff', 2, '#6b3f1c');
-  drawCatSprite(TINA, 66, 82, 1, 'stand', 'A'); drawCatSprite(MIA, 94, 82, -1, 'stand', 'A');
-  center('A TINA FOI LIBERTADA!', 90, '#ffe9a8'); center('PETISCOS ' + S.got + '/' + TOTAL, 100, '#fff');
+  center('FASE 1', 8, '#ffd84a', 2, '#6b3f1c'); center('COMPLETA!', 24, '#fff', 2, '#6b3f1c');
+  drawCatSprite(TINA, 66, 62, 1, 'stand', 'A'); drawCatSprite(MIA, 94, 62, -1, 'stand', 'A');
+  center('A TINA FOI LIBERTADA!', 70, '#ffe9a8'); center('PETISCOS ' + S.got + '/' + TOTAL, 81, '#fff');
+  button(BTN.next.x, BTN.next.y, BTN.next.w, 'PRÓXIMA FASE', (tick >> 4) & 1);
   button(BTN.again.x, BTN.again.y, BTN.again.w, 'JOGAR DE NOVO', 0); button(BTN.menu.x, BTN.menu.y, BTN.menu.w, 'MENU', 0);
 }
 function render() {
@@ -250,8 +267,8 @@ stage.addEventListener('pointerdown', e => {
   const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const inB = b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + 15;
   if (mode === 'dead' && deadT > 40 && inB(BTN.restart)) startRun();
-  else if (mode === 'end') { if (inB(BTN.again)) startRun(); else if (inB(BTN.menu)) window.location.href = './index.html'; }
-  else if (mode === 'intro') actionA();
+  else if (mode === 'end') { if (inB(BTN.next)) goNext(); else if (inB(BTN.again)) startRun(); else if (inB(BTN.menu)) window.location.href = './index.html'; }
+  else if (mode === 'intro') advance();
 });
 const stick = document.getElementById('stick'), knob = document.getElementById('knob'), ring = document.getElementById('ring');
 let stickId = null;
@@ -273,20 +290,20 @@ function bindBtn(id, down, up) {
   el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('down'); down(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, off));
 }
-bindBtn('btnA', actionA); bindBtn('btnB', jumpPress, () => { jumpHeld = false; });
+bindBtn('btnA', jumpPress, () => { jumpHeld = false; }); bindBtn('btnB', interact);
 const MAP = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowDown: 'down', s: 'down' };
 addEventListener('keydown', e => {
   if (MAP[e.key]) keys.add(MAP[e.key]);
-  else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'b') { if (!e.repeat) jumpPress(); }
-  else if (e.key === 'e' || e.key === 'Enter' || e.key === 'x') actionA();
+  else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { if (!e.repeat) jumpPress(); }
+  else if (e.key === 'e' || e.key === 'Enter' || e.key === 'x' || e.key === 'b') interact();
   else return;
   e.preventDefault();
 });
-addEventListener('keyup', e => { if (MAP[e.key]) keys.delete(MAP[e.key]); if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'b') jumpHeld = false; });
+addEventListener('keyup', e => { if (MAP[e.key]) keys.delete(MAP[e.key]); if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') jumpHeld = false; });
 ['gesturestart', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
 
 newRun();
-G.game = { axis, keys, get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, get tick() { return tick; }, update, actionA, jumpPress, release: () => { jumpHeld = false; }, startRun, newRun, setIntro: n => { introN = n; }, F };
+G.game = { axis, keys, get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, get tick() { return tick; }, update, actionA: interact, interact, jumpPress, release: () => { jumpHeld = false; }, startRun, newRun, setIntro: n => { introN = n; }, F };
 
 let last = 0, acc = 0;
 function frame(t) { acc += Math.min(100, t - last); last = t; while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; } render(); requestAnimationFrame(frame); }

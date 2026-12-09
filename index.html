@@ -7,24 +7,11 @@
 <meta name="apple-mobile-web-app-title" content="Três Patinhas">
 <meta name="theme-color" content="#1d4e89">
 <title>A Lenda das Três Patinhas</title>
-<link rel="stylesheet" href="style.css">
-<style>
-  /* botão de música (canto inferior direito) - "button.music" vence a regra genérica de button do style.css */
-  button.music { position:fixed; right:max(12px, env(safe-area-inset-right)); bottom:max(12px, env(safe-area-inset-bottom));
-    left:auto; top:auto; width:52px; height:52px; padding:0; border-radius:50%; background:#2b4163; color:#c9d8f0;
-    box-shadow:0 4px 0 #0a121d, 0 0 0 3px #0a121d; z-index:50; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
-  button.music svg { width:28px; height:28px; display:block; fill:currentColor; stroke:currentColor; }
-  button.music .w { display:none; } button.music .x { display:block; }
-  button.music.on { background:#3f8f4a; color:#fff; animation:musicpulse 1.2s ease-in-out infinite; }
-  button.music.on .w { display:block; } button.music.on .x { display:none; }
-  button.music.missing { opacity:.55; }
-  button.music:active { transform:translateY(3px); box-shadow:0 1px 0 #0a121d, 0 0 0 3px #0a121d; }
-  @keyframes musicpulse { 0%,100% { box-shadow:0 4px 0 #0a121d, 0 0 0 3px #0a121d, 0 0 0 3px rgba(120,230,130,0); }
-                          50%     { box-shadow:0 4px 0 #0a121d, 0 0 0 3px #0a121d, 0 0 0 9px rgba(120,230,130,.28); } }
-</style>
+<link rel="stylesheet" href="style.css?v=4">
+
 </head>
 <body>
-<main>
+<main class="pad">
   <canvas id="stage" width="160" height="144" aria-label="Menu: Mia, Tina e Luna no jardim. Leve uma gatinha até a placa COMEÇAR e aperte A."></canvas>
 
   <div class="controls">
@@ -44,9 +31,10 @@
       </button>
     </div>
   </div>
-  <noscript><p><a href="jogo_fase_1.html">Começar</a></p></noscript>
+  <noscript><p><a href="jogo.html">Começar</a></p></noscript>
 </main>
 
+<!-- Música de fundo: coloque o seu som 8-bit em audio/musica.mp3 (mp3 funciona no iPhone) -->
 <audio id="bgm" src="audio/musica.mp3" loop preload="none"></audio>
 <button class="music" id="musicBtn" type="button" aria-pressed="false" aria-label="Ligar música" title="Música">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -59,31 +47,6 @@
 <script src="js/sprites.js"></script>
 <script src="js/cenario.js"></script>
 <script src="js/menu.js"></script>
-<script>
-/* botão de música: o toque libera o áudio (exigência do iOS) e liga/desliga a trilha */
-(function () {
-  const btn = document.getElementById('musicBtn'), bgm = document.getElementById('bgm');
-  let wantOn = false, missing = false;
-  bgm.volume = 0.2;
-  function paint() {
-    const on = wantOn && !missing;
-    btn.classList.toggle('on', on); btn.classList.toggle('missing', missing);
-    btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', missing ? 'Música indisponível' : on ? 'Desligar música' : 'Ligar música');
-    btn.title = missing ? 'Coloque o arquivo audio/musica.mp3' : on ? 'Desligar música' : 'Ligar música';
-  }
-  bgm.addEventListener('error', () => { missing = true; wantOn = false; paint(); console.info('[musica] arquivo audio/musica.mp3 não encontrado'); });
-  btn.addEventListener('click', async () => {
-    if (wantOn) { wantOn = false; bgm.pause(); paint(); return; }
-    wantOn = true; missing = false; paint();
-    try { await bgm.play(); }
-    catch (e) { if (e && e.name === 'NotSupportedError') missing = true; wantOn = false; }
-    paint();
-  });
-  document.addEventListener('visibilitychange', () => {   // pausa ao sair do app e volta ao retornar
-    if (document.hidden) bgm.pause(); else if (wantOn) bgm.play().catch(() => {});
-  });
-})();
-</script>
+<script src="js/musica.js"></script>
 </body>
 </html>
