@@ -18,14 +18,13 @@ A.wall = mk(WW, 144);
     rr(w, x, y, 8, 8, '#e8f4f8'); rr(w, x, y, 8, 1, '#c5dde6'); rr(w, x, y, 1, 8, '#c5dde6'); rr(w, x + 1, y + 1, 2, 1, '#fff');
   }
   rr(w, 0, 70, WW, 2, '#9ab6c2');
-  [60, 205, 350, 500, 640].forEach((x, i) => {                                   // janelas
+  [0,1,2,3,4,5,6,7].map(i => 60 + i * 145).forEach((x, i) => {                                   // janelas
     rr(w, x - 2, 10, 40, 52, '#f4f1ea'); rr(w, x, 12, 36, 48, '#8fd3ff'); rr(w, x, 12, 36, 20, '#6cc2fa');
     ell(w, x + 10, 24 + (i % 2) * 6, 7, 3, '#fff'); ell(w, x + 24, 30, 6, 2, '#fff');
     rr(w, x + 17, 12, 2, 48, '#f4f1ea'); rr(w, x, 35, 36, 2, '#f4f1ea'); rr(w, x - 4, 60, 44, 3, '#d8d2c4');
     rr(w, x - 2, 10, 40, 1, '#fff'); rr(w, x + 2, 14, 3, 14, 'rgba(255,255,255,0.35)');
   });
-  w.fillStyle = '#3b2314'; ell(w, 300, 30, 10, 10, '#3b2314'); ell(w, 300, 30, 8, 8, '#fff8e6');   // relógio
-  rr(w, 300, 24, 1, 7, '#3b2314'); rr(w, 300, 30, 5, 1, '#3b2314');
+  [300, 810].forEach(cx => { ell(w, cx, 30, 10, 10, '#3b2314'); ell(w, cx, 30, 8, 8, '#fff8e6'); rr(w, cx, 24, 1, 7, '#3b2314'); rr(w, cx, 30, 5, 1, '#3b2314'); });   // relógios
   rr(w, 0, 120, WW, 8, '#a56b3a'); rr(w, 0, 120, WW, 1, '#c98a4a'); rr(w, 0, 127, WW, 1, '#6b4220');   // rodapé
 })();
 
@@ -38,16 +37,17 @@ A.world = mk(F.W, 144);
   for (let x = 0; x < F.W; x += 16) { rr(c, x, FY, 1, 16, '#b8bec6'); if ((x / 16) % 2) rr(c, x + 1, FY + 1, 15, 7, '#e6eaee'); else rr(c, x + 1, 137, 15, 7, '#e6eaee'); }
 
   // armários de cima
-  [[44, 48], [100, 44], [170, 50], [236, 40], [300, 56], [368, 40], [430, 60], [500, 52], [872, 44], [930, 56], [1000, 44], [1060, 50], [1130, 40]].forEach(([x, w]) => {
+  [[44, 48], [100, 44], [236, 40], [300, 56], [368, 40], [430, 60], [500, 52], [1000, 44], [1060, 40], [1250, 50], [1330, 44], [1560, 56], [1640, 44], [1752, 44], [1810, 56], [1880, 44], [1940, 50], [2010, 40]].forEach(([x, w]) => {
     rr(c, x, 6, w, 34, '#8a5a2b'); rr(c, x + 1, 7, w - 2, 32, '#c98a4a'); rr(c, x + 1, 7, w - 2, 2, '#e0a864'); rr(c, x + 1, 37, w - 2, 2, '#a56b3a');
     const n = w >= 44 ? 2 : 1, dw = (w - 2) / n;
     for (let i = 0; i < n; i++) { rr(c, x + 1 + i * dw, 7, 1, 32, '#8a5a2b'); rr(c, x + 1 + i * dw + (dw - 5), 22, 2, 6, '#ffd98a'); }
     rr(c, x + 2, 40, w - 4, 2, 'rgba(60,40,20,0.25)');
   });
   // geladeira
-  rr(c, 4, 40, 30, 88, '#b9c4cc'); rr(c, 4, 40, 27, 88, '#dde5ea'); rr(c, 4, 40, 27, 2, '#fff'); rr(c, 4, 74, 30, 2, '#9aa5ae');
-  rr(c, 26, 50, 2, 14, '#6b7480'); rr(c, 26, 82, 2, 20, '#6b7480');
-  rr(c, 9, 48, 6, 6, '#ff6b8b'); rr(c, 17, 54, 5, 5, '#ffd84a'); rr(c, 10, 84, 7, 5, '#6cc2fa');
+  const fx = F.fridge.x;
+  rr(c, fx, 40, 30, 88, '#b9c4cc'); rr(c, fx, 40, 27, 88, '#dde5ea'); rr(c, fx, 40, 27, 2, '#fff'); rr(c, fx, 74, 30, 2, '#9aa5ae');
+  rr(c, fx + 22, 50, 2, 14, '#6b7480'); rr(c, fx + 22, 82, 2, 20, '#6b7480');
+  rr(c, fx + 5, 48, 6, 6, '#ff6b8b'); rr(c, fx + 13, 54, 5, 5, '#ffd84a'); rr(c, fx + 6, 84, 7, 5, '#6cc2fa');
 
   // bancada da pia + fogão
   rr(c, 448, CT, 380, FY - CT, '#8a5a2b');
@@ -65,16 +65,14 @@ A.world = mk(F.W, 144);
   // torneira
   rr(c, 592, CT - 34, 4, 34, '#b8c2cc'); rr(c, 592, CT - 34, 1, 34, '#fff'); rr(c, 580, CT - 36, 16, 4, '#b8c2cc'); rr(c, 580, CT - 36, 4, 12, '#b8c2cc');
   rr(c, 582, CT - 24, 2, 3, '#6b7480'); rr(c, 590, CT - 40, 8, 3, '#d4665a');
-  // esponja (trampolim)
-  rr(c, 606, CT - 6, 12, 6, '#ffd84a'); rr(c, 606, CT - 6, 12, 2, '#6fc45a'); rr(c, 608, CT - 3, 2, 1, '#d9a81f'); rr(c, 613, CT - 2, 2, 1, '#d9a81f');
   // fogão: bocas e coifa
   F.flames.forEach(f => { rr(c, f.x - 9, CT - 2, 18, 2, '#22262c'); rr(c, f.x - 6, CT - 3, 12, 1, '#555b66'); rr(c, f.x - 9, CT - 5, 2, 3, '#555b66'); rr(c, f.x + 7, CT - 5, 2, 3, '#555b66'); });
-  rr(c, 710, 0, 36, 12, '#9aa5ae'); rr(c, 636, 12, 176, 7, '#b8c2cc'); rr(c, 646, 19, 156, 9, '#9aa5ae'); rr(c, 660, 28, 128, 6, '#8a95a0'); rr(c, 636, 12, 176, 1, '#fff');
+  rr(c, 710, 6, 36, 14, '#9aa5ae'); rr(c, 636, 20, 176, 7, '#b8c2cc'); rr(c, 646, 27, 156, 9, '#9aa5ae'); rr(c, 660, 36, 128, 6, '#8a95a0'); rr(c, 636, 20, 176, 1, '#fff');
 
-  // banquinho
-  rr(c, 424, FY - 16, 18, 3, '#b5763a'); rr(c, 424, FY - 16, 18, 1, '#d9984f'); rr(c, 426, FY - 13, 2, 13, '#8a5a2b'); rr(c, 438, FY - 13, 2, 13, '#8a5a2b');
+  // banquinhos
+  F.solids.filter(o => o.k === 'stool').forEach(o => { const x = o.x; rr(c, x, FY - 16, 18, 3, '#b5763a'); rr(c, x, FY - 16, 18, 1, '#d9984f'); rr(c, x + 2, FY - 13, 2, 13, '#8a5a2b'); rr(c, x + 14, FY - 13, 2, 13, '#8a5a2b'); });
   // cadeiras
-  [[150, 106], [236, 106], [1068, 106], [1136, 106]].forEach(([x, y]) => {
+  F.oneway.filter(o => o.k === 'chair').map(o => [o.x, o.y]).forEach(([x, y]) => {
     rr(c, x, y - 22, 3, 22, '#8a5a2b'); rr(c, x + 3, y - 18, 3, 3, '#8a5a2b'); rr(c, x + 3, y - 10, 3, 3, '#8a5a2b');
     rr(c, x, y, 20, 3, '#b5763a'); rr(c, x, y, 20, 1, '#d9984f'); rr(c, x + 1, y + 3, 2, FY - y - 3, '#8a5a2b'); rr(c, x + 17, y + 3, 2, FY - y - 3, '#8a5a2b');
   });
@@ -88,6 +86,24 @@ A.world = mk(F.W, 144);
     rr(c, s.x, s.y, s.w, s.h, '#8a5a2b'); rr(c, s.x + 1, s.y + 1, s.w - 2, s.h - 2, '#c9954c'); rr(c, s.x + s.w / 2 - 1, s.y + 1, 2, s.h - 2, '#e8c58a');
     rr(c, s.x + 1, s.y + 1, s.w - 2, 1, '#e0b070'); if (s.h > 20) rr(c, s.x + 1, s.y + s.h / 2, s.w - 2, 1, '#8a5a2b');
     rr(c, s.x + 3, s.y + s.h - 5, 4, 1, '#6b4220');
+  });
+  // bancada 2: gavetas, tampo, trilho de panelas, torradeira e poças
+  const B2 = F.solids.find(s => s.k === 'counter2');
+  rr(c, B2.x, CT, B2.w, FY - CT, '#8a5a2b');
+  for (let x = B2.x + 2; x < B2.x + B2.w - 20; x += 42) { rr(c, x, CT + 6, 40, 26, '#c98a4a'); rr(c, x, CT + 6, 40, 2, '#e0a864'); rr(c, x + 17, CT + 12, 6, 2, '#ffd98a'); }
+  rr(c, B2.x, FY - 4, B2.w, 4, '#6b4220'); rr(c, B2.x, CT, B2.w, 5, '#ecebe6'); rr(c, B2.x, CT, B2.w, 1, '#fff'); rr(c, B2.x, CT + 5, B2.w, 1, '#b8b6ad');
+  const PR = F.pots; rr(c, PR[0].x0 - 30, 4, 60, 3, '#6b7480'); rr(c, PR[0].x0 - 30, 4, 60, 1, '#b8c2cc');
+  PR.forEach(p => { rr(c, p.x0 - 2, 3, 5, 5, '#3a4552'); });
+  const HC = F.oneway.find(o => o.k === 'hcab');                         // armário alto sobre a torradeira
+  rr(c, HC.x, HC.y, HC.w, 34, '#8a5a2b'); rr(c, HC.x + 1, HC.y + 1, HC.w - 2, 32, '#c98a4a'); rr(c, HC.x + 1, HC.y + 1, HC.w - 2, 2, '#e0a864'); rr(c, HC.x + 1, HC.y + 31, HC.w - 2, 2, '#a56b3a');
+  for (let i = 0; i < 2; i++) { const dw = (HC.w - 2) / 2; rr(c, HC.x + 1 + i * dw, HC.y + 1, 1, 32, '#8a5a2b'); rr(c, HC.x + 1 + i * dw + dw - 6, HC.y + 14, 2, 6, '#ffd98a'); }
+  const TS = F.solids.find(s => s.k === 'toaster');
+  rr(c, TS.x, TS.y, TS.w, TS.h, '#6b7480'); rr(c, TS.x + 1, TS.y + 1, TS.w - 2, TS.h - 2, '#cfd6dc'); rr(c, TS.x + 1, TS.y + 1, TS.w - 2, 2, '#fff');
+  rr(c, TS.x + 4, TS.y - 2, 5, 3, '#d9a05a'); rr(c, TS.x + 11, TS.y - 2, 5, 3, '#d9a05a'); rr(c, TS.x + 4, TS.y + 5, 12, 2, '#8a95a0'); rr(c, TS.x + TS.w - 4, TS.y + 3, 2, 4, '#d4665a');
+  (F.puddles || []).forEach(p => {
+    const w = p.x1 - p.x0; ell(c, p.x0 + w / 2, FY + 1, w / 2, 3, '#8fc4e6'); ell(c, p.x0 + w / 2, FY + 1, w / 2 - 3, 2, '#bfe3f7'); rr(c, p.x0 + 8, FY, 8, 1, '#fff'); rr(c, p.x0 + w - 18, FY + 1, 6, 1, '#fff');
+    const sx = p.x0 - 12;                                                    // plaquinha de piso molhado
+    rr(c, sx, FY - 12, 10, 12, '#a88a10'); rr(c, sx + 1, FY - 11, 8, 10, '#ffd84a'); rr(c, sx + 4, FY - 9, 2, 5, '#3b2314'); rr(c, sx + 4, FY - 3, 2, 2, '#3b2314');
   });
   // mesa de toalha xadrez + prato
   const T = F.oneway.find(o => o.k === 'table');
@@ -105,6 +121,26 @@ const robotF = [0, 1].map(k => {
   rr(g, 4, 9, 4, 1, '#111'); rr(g, 16, 9, 4, 1, '#111'); rr(g, 20 + k, 8, 3, 1, '#ffb02e'); rr(g, 22 - k, 9, 2, 1, '#ffb02e');
   return c;
 });
+A.drawMicro = (ctx, m, st, t) => {                        // micro-ondas: st = idle | warn | pop
+  const x = m.x + (st === 'warn' ? ((t >> 1) & 1 ? 1 : 0) : 0), y = m.y, w = m.w, h = m.h;
+  rr(ctx, x, y, w, h, '#1d2128'); rr(ctx, x + 1, y + 1, w - 2, h - 2, '#cfd6dc'); rr(ctx, x + 1, y + 1, w - 2, 2, '#fff');
+  rr(ctx, x + 3, y + 4, 28, 18, '#3a4552'); rr(ctx, x + 4, y + 5, 26, 16, st === 'idle' ? '#10151c' : (((t >> 2) & 1) ? '#ffd84a' : '#ffb02e'));
+  if (st !== 'idle') { rr(ctx, x + 8, y + 12, 4, 4, '#fff3b0'); rr(ctx, x + 17, y + 9, 4, 4, '#fff3b0'); rr(ctx, x + 22, y + 14, 3, 3, '#fff3b0'); }
+  rr(ctx, x + 32, y + 4, 8, 18, '#aab4bd'); rr(ctx, x + 34, y + 6, 4, 4, st === 'idle' ? '#3b2314' : '#ff5a4a'); rr(ctx, x + 34, y + 12, 4, 2, '#6b7480'); rr(ctx, x + 34, y + 16, 4, 2, '#6b7480');
+  rr(ctx, x + 2, y + h - 2, 4, 2, '#1d2128'); rr(ctx, x + w - 6, y + h - 2, 4, 2, '#1d2128');
+};
+A.drawSponge = (ctx, x, y, w, sq) => {                      // esponja (x,y = canto esquerdo da base; sq = achatamento)
+  x = Math.round(x); y = Math.round(y); const h = 6 - (sq || 0);
+  rr(ctx, x, y - h, w, h, '#d9a81f'); rr(ctx, x + 1, y - h, w - 2, h - 1, '#ffd84a'); rr(ctx, x, y - h, w, 2, '#6fc45a'); rr(ctx, x + 1, y - h, w - 2, 1, '#8fe07a');
+  [4, 10, 16, 20].forEach((d, i) => { if (d < w - 2) rr(ctx, x + d, y - 3 + (i % 2), 2, 1, '#d9a81f'); });
+};
+A.drawPopcorn = (ctx, x, y, k) => { x = Math.round(x); y = Math.round(y); rr(ctx, x - 2, y - 2, 5, 4, '#b98a2a'); rr(ctx, x - 2, y - 3, 4, 3, '#fff6d8'); rr(ctx, x - 1, y - 3, 2, 1, '#fff'); rr(ctx, x + (k % 2), y, 2, 1, '#ffd23f'); };
+A.drawPot = (ctx, x0, bx, by) => {                        // panela pendurada por uma corrente
+  bx = Math.round(bx); by = Math.round(by); const n = 9;
+  for (let i = 0; i <= n; i++) { const px = Math.round(x0 + (bx - x0) * i / n), py = Math.round(6 + (by - 14 - 6) * i / n); rr(ctx, px, py, 1, 2, i % 2 ? '#6b7480' : '#b8c2cc'); }
+  rr(ctx, bx - 9, by - 12, 18, 3, '#2d333b'); rr(ctx, bx - 8, by - 10, 16, 12, '#3a4552'); rr(ctx, bx - 7, by - 10, 14, 2, '#6b7480'); rr(ctx, bx - 8, by, 16, 2, '#222a33');
+  rr(ctx, bx - 12, by - 9, 4, 2, '#222a33'); rr(ctx, bx + 8, by - 9, 4, 2, '#222a33'); rr(ctx, bx - 6, by - 7, 2, 6, '#7d869a');
+};
 A.drawRobot = (ctx, x, y, dir, t) => {
   const img = robotF[(t >> 3) & 1];
   if (dir < 0) { ctx.save(); ctx.translate(Math.round(x), 0); ctx.scale(-1, 1); ctx.drawImage(img, -12, Math.round(y) - 10); ctx.restore(); }

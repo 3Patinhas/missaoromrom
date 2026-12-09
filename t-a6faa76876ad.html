@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Três Patinhas">
+<meta name="theme-color" content="#0f1722">
+<title>A Lenda das Três Patinhas - Fase 1</title>
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+<main class="pad">
+  <canvas id="stage" width="160" height="144" aria-label="Fase 1: a Mia atravessa a cozinha desviando dos robôs aspiradores"></canvas>
+
+  <div class="controls">
+    <div class="stick" id="stick" aria-label="Controle analógico: andar para frente e para trás">
+      <div class="ring" id="ring"><i></i></div>
+      <div class="knob" id="knob"></div>
+    </div>
+    <div class="ab">
+      <button class="a" id="btnA" aria-label="A: pular">A</button>
+      <button class="b" id="btnB" aria-label="B: interagir">B</button>
+    </div>
+  </div>
+</main>
+
+<!-- Música da fase: coloque music/musica1.mp3 (mp3 funciona no iPhone) -->
+<audio id="bgm" data-track="musica1" loop preload="none"></audio></audio>
+<button class="music" id="musicBtn" type="button" aria-pressed="false" aria-label="Ligar música" title="Música">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path stroke="none" d="M3 9v6h4l5 4V5L7 9H3z"/>
+    <g class="w" fill="none" stroke-width="2" stroke-linecap="round"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 5.8a8.6 8.6 0 0 1 0 12.4"/></g>
+    <g class="x" fill="none" stroke-width="2" stroke-linecap="round"><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></g>
+  </svg>
+</button>
+
+<script src="js/rotas.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/fase1.js"></script>
+<script src="js/jogo-arte.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/musica.js"></script>
+</body>
+</html>

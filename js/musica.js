@@ -1,47 +1,42 @@
-/* musica.js - botão de música: o toque libera o áudio (exigência do iOS) e liga/desliga a trilha.
-   O estado (ligada/desligada e posição) fica no sessionStorage, então a música continua ao trocar de página. */
+/* musica.js - música de fundo de cada fase + botão de mutar.
+   - Cada página diz a sua faixa em <audio data-track="musica1">; o arquivo é procurado em music/<faixa>.mp3 (ou .m4a, .wav, .ogg).
+   - O jogo chama Musica.start() quando o jogador aperta A/B depois do texto inicial (o toque libera o áudio no iPhone).
+   - O botão só liga/desliga o som; quem silenciou continua silenciado nas outras fases (sessionStorage).
+   O menu usa musica0 e começa a tocar no primeiro toque (o iPhone só libera som depois de um toque). */
 (function () {
   const btn = document.getElementById('musicBtn'), bgm = document.getElementById('bgm');
   if (!btn || !bgm) return;
-  const K = 'tp_music', KT = 'tp_music_t';
-  let wantOn = false, missing = false, t0 = 0;
-  try { wantOn = sessionStorage.getItem(K) === '1'; t0 = parseFloat(sessionStorage.getItem(KT)) || 0; } catch (e) {}
-  bgm.volume = 0.5;
-  const save = () => { try { sessionStorage.setItem(K, wantOn ? '1' : '0'); sessionStorage.setItem(KT, String(bgm.currentTime || 0)); } catch (e) {} };
+  const track = bgm.getAttribute('data-track'), K = 'tp_mute', EXT = ['mp3', 'm4a', 'wav', 'ogg'];
+  let muted = false, missing = false, started = false, ei = 0;
+  try { muted = sessionStorage.getItem(K) === '1'; } catch (e) {}
+  bgm.volume = 0.5; bgm.loop = true;
+  const save = () => { try { sessionStorage.setItem(K, muted ? '1' : '0'); } catch (e) {} };
   function paint() {
-    const on = wantOn && !missing;
+    const on = !muted && !missing;
     btn.classList.toggle('on', on); btn.classList.toggle('missing', missing);
     btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', missing ? 'Música indisponível' : on ? 'Desligar música' : 'Ligar música');
-    btn.title = missing ? 'Coloque o arquivo de música em audio/' : on ? 'Desligar música' : 'Ligar música';
+    btn.setAttribute('aria-label', missing ? 'Música indisponível' : on ? 'Silenciar música' : 'Ligar música');
+    btn.title = missing ? 'Coloque o arquivo em music/' + track + '.mp3' : on ? 'Silenciar música' : 'Ligar música';
   }
+  function load() { bgm.src = 'music/' + track + '.' + EXT[ei]; }
   function play() {
-    return bgm.play().catch(e => { if (e && e.name === 'NotSupportedError') { missing = true; wantOn = false; paint(); save(); } });
+    if (!track || muted || missing) return;
+    if (!bgm.src) load();
+    const p = bgm.play(); if (p && p.catch) p.catch(() => {});
   }
-  bgm.addEventListener('error', () => { missing = true; wantOn = false; paint(); save(); console.info('[musica] arquivo de áudio não encontrado'); });
-  bgm.addEventListener('timeupdate', save);
-  if (t0 > 0) bgm.addEventListener('loadedmetadata', () => { try { if (bgm.duration > t0) bgm.currentTime = t0; } catch (e) {} }, { once: true });
+  if (track) bgm.addEventListener('error', () => {                  // tenta a próxima extensão; acabou: arquivo não existe
+    if (++ei < EXT.length) { load(); if (started && !muted) play(); }
+    else { missing = true; paint(); console.info('[musica] arquivo não encontrado: music/' + track); }
+  });
+
+  window.Musica = { start() { started = true; if (bgm.paused) play(); }, get muted() { return muted; } };
 
   btn.addEventListener('click', () => {
-    if (wantOn && !bgm.paused) { wantOn = false; bgm.pause(); paint(); save(); return; }
-    wantOn = true; missing = false; paint(); save(); play();
+    muted = !muted; save(); paint();
+    if (muted) bgm.pause(); else { started = true; play(); }
   });
-  // veio de outra página com a música ligada: tenta continuar na hora; se o iPhone bloquear, volta no primeiro toque
-  if (wantOn) {
-    bgm.preload = 'auto'; paint(); play();
-    const resume = e => {
-      if (btn.contains(e.target)) return;
-      if (!wantOn || missing) return cleanup();
-      if (!bgm.paused) return cleanup();
-      bgm.play().then(cleanup).catch(() => {});
-    };
-    const evs = ['pointerup', 'touchend', 'click'];
-    const cleanup = () => evs.forEach(ev => document.removeEventListener(ev, resume, true));
-    evs.forEach(ev => document.addEventListener(ev, resume, true));
-  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { save(); bgm.pause(); } else if (wantOn && !missing) play();
+    if (document.hidden) bgm.pause(); else if (started) play();
   });
-  addEventListener('pagehide', save);
   paint();
 })();

@@ -5,7 +5,8 @@ const G = window.G, W = 160, H = 144;
 G.W = W; G.H = H;
 G.YARN0  = { x: 42, y: 106 };
 G.TREE   = { x: 136, y: 68 };
-G.BUTTON = { x: 94, y: 114, w: 58, h: 18 };
+G.BUTTONS = [{ id: 'new', label: 'NOVO JOGO', x: 90, y: 90, w: 62, h: 18 }, { id: 'cont', label: 'CONTINUAR', x: 90, y: 114, w: 62, h: 18 }];
+G.BUTTON = { x: 90, y: 90, w: 62, h: 42 };      // área ocupada pelas duas placas
 G.BOUNDS = { x0: 8, x1: 152, y0: 64, y1: 140 };
 
 G.blocked = function (x, y) {

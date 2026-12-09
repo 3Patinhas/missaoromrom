@@ -497,9 +497,9 @@ function interact() {
 function jumpPress() { audio(); jumpHeld = true; if (mode === 'play') { const c = S.cat; if (c.cl) { if (c.x < LK.x0 + 2 || c.x > LK.x1 - 2) { c.cl = false; c.vy = JUMP * 0.85; c.vx = c.dir * 1.2; c.jt = 0; sfx.jump(); } return; } S.jbuf = 7; } else advance(); }
 function advance() {
   audio();
-  if (mode === 'intro') { if (introN < INTRO.length) introN = INTRO.length; else startRun(false); }
+  if (mode === 'intro') { if (introN < INTRO.length) introN = INTRO.length; else { startRun(false); if (window.Musica) Musica.start(); } }
   else if (mode === 'dead') { if (deadT > 40) restart(); }
-  else if (mode === 'end') { if (endN < ENDTXT.length) endN = ENDTXT.length; else window.location.href = './index.html'; }
+  else if (mode === 'end') { if (endN < ENDTXT.length) endN = ENDTXT.length; else window.location.href = window.ROTAS.menu; }
 }
 function restart() { if (CK.stage === 'arena') startArena(); else if (CK.stage === 'cave') startCave(); else { newRun(true); mode = 'play'; fade = 30; } }
 function goNext() { if (NEXT_PAGE) window.location.href = NEXT_PAGE; }
@@ -615,7 +615,7 @@ function update() {
   } else if (mode === 'play') {
     updateCat(); updateWorld(); if (mode === 'play') { if (S.map === 'yard') updateMolesHazard(); }
     if (S.key && S.key.t > 150) { mode = 'wipe'; wipeT = 0; }
-  } else if (mode === 'wipe') { updateWorld(); if (++wipeT > 70) { mode = 'end'; endN = 0; } }
+  } else if (mode === 'wipe') { updateWorld(); if (++wipeT > 70) { mode = 'end'; endN = 0; PROG.done(3); } }
   const free = S.map !== 'arena' || (S.boss.st === 'dead' && S.boss.t >= 100);
   const target = free ? Math.min(M().W - W, Math.max(0, S.cat.x - 64)) : 0;
   S.cam += (target - S.cam) * 0.12;
