@@ -375,6 +375,11 @@ const sfx = {
   warn: () => { tone('square', 440, 440, 0.08, 0.1); tone('square', 440, 440, 0.08, 0.1, 0.14); }, splash: () => tone('sine', 700, 180, 0.32, 0.14),
   flood: () => tone('sine', 140, 280, 0.9, 0.12), beam: () => tone('sawtooth', 1100, 260, 0.7, 0.1), clang: () => { tone('square', 760, 300, 0.12, 0.14); tone('triangle', 200, 90, 0.2, 0.18); },
   dig: () => tone('sawtooth', 130, 70, 0.06, 0.06), life: () => [660, 880, 1175].forEach((f, k) => tone('triangle', f, f, 0.1, 0.18, k * 0.08)),
+  victory: () => {                                       // vinheta de vitória contra o bebedouro (~3 s)
+    const N = [[523, 0, .13], [659, .14, .13], [784, .28, .13], [1047, .42, .17], [988, .64, .13], [1047, .8, .5], [784, 1.45, .13], [880, 1.6, .13], [988, 1.75, .13], [1047, 1.9, .13], [1319, 2.07, .95]];
+    N.forEach(([fr, t0, d]) => { tone('triangle', fr, fr, d, 0.2, t0); tone('square', fr / 2, fr / 2, d, 0.05, t0); });
+    [[784, 2.07], [1047, 2.07], [659, 2.07]].forEach(([fr, t0]) => tone('triangle', fr, fr, 0.95, 0.09, t0));
+  },
   fanfare: () => [523, 659, 784, 1047].forEach((f, k) => tone('triangle', f, f, 0.14, 0.2, k * 0.11)), blip: () => tone('square', 700, 700, 0.03, 0.05),
   sad: () => [392, 330, 262].forEach((f, k) => tone('triangle', f, f * 0.96, 0.22, 0.18, k * 0.2)), flap: () => tone('triangle', 500, 700, 0.05, 0.05)
 };
@@ -489,7 +494,7 @@ function interact() {
   else if (what === 'swat') {
     const b = S.boss; b.hp--; b.flash = 16; b.swatCD = 28; c.lock = 10; if (b.hp > 0) { b.st = 'idle'; b.t = -20; } c.dir = 1; sfx.clang(); S.shake = 4; float(BX - 4, FY - 30, 'POW!');
     for (let i = 0; i < 8; i++) spark(BX, FY - 10 + i, '#bfe9ff');
-    if (b.hp <= 0) { b.st = 'dead'; b.t = 0; S.waves = []; S.drops = []; S.jets = []; sfx.fanfare(); }
+    if (b.hp <= 0) { b.st = 'dead'; b.t = 0; S.waves = []; S.drops = []; S.jets = []; sfx.victory(); }
   }
   else if (what === 'mound') { S.mound.dug = true; S.dig = 1; c.lock = 95; c.dir = S.mound.x >= c.x ? 1 : -1; }
   else { c.bubble = { text: 'MIAU!', t: 50 }; sfx.meow(); }
@@ -606,6 +611,8 @@ function updateWorld() {
 }
 function update() {
   tick++; if (fade > 0) fade--;
+  if (window.Musica && S && mode !== 'intro') Musica.hold(S.map === 'arena' && S.boss && S.boss.st === 'dead' && S.boss.t < 200);   // silêncio durante a vinheta de vitória
+  if (window.Musica && S && mode !== 'intro') Musica.track(S.map === 'arena' && S.boss && S.boss.st !== 'dead' ? 'boss_music' : S.map === 'cave' ? 'cave_music' : 'musica3');   // chefe: só na arena, com o bebedouro de pé · caverna: cave_music · resto: musica3
   if (mode === 'intro') { if (introN < INTRO.length && tick % 2 === 0) { introN++; if (introN % 3 === 0) sfx.blip(); } return; }
   if (mode === 'dead') { deadT++; return; }
   if (mode === 'end') { if (endN < ENDTXT.length && tick % 2 === 0) { endN++; if (endN % 3 === 0) sfx.blip(); } return; }
@@ -736,7 +743,7 @@ function button(x, y, w, label, hot) {
   sg.fillStyle = '#3b2314'; sg.fillRect(x - 1, y - 1, w + 2, 16); sg.fillStyle = hot ? '#d9984f' : '#c98a4a'; sg.fillRect(x, y, w, 14); sg.fillStyle = '#e8b676'; sg.fillRect(x, y, w, 1);
   sg.fillStyle = '#6b3f1c'; sg.fillRect(x, y + 13, w, 1); G.drawText(sg, label, x + Math.round((w - G.textWidth(label)) / 2), y + 5, '#fff6d8');
 }
-const BTN = { restart: { x: 40, y: 104, w: 80 }, next: { x: 24, y: 98, w: 112 }, again: { x: 14, y: 118, w: 62 }, menu: { x: 84, y: 118, w: 62 } };
+const BTN = { restart: { x: 14, y: 108, w: 62 }, dmenu: { x: 84, y: 108, w: 62 }, next: { x: 24, y: 98, w: 112 }, again: { x: 14, y: 118, w: 62 }, menu: { x: 84, y: 118, w: 62 } };
 function drawIntro() {
   sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H);
   const full = G.wrapText(INTRO.toUpperCase(), 33); let used = 0;
@@ -748,7 +755,7 @@ function drawDead() {
   if (deadT < 20) return;
   G.wrapText((MSGS[S.deadBy] || MSGS.topeira).toUpperCase(), 30).forEach((ln, i) => center(ln, 40 + i * 10, '#ffe9a8'));
   if (S.checkArena) center('RECOMEÇA NA LUTA', 82, '#bfe9ff'); else if (S.checkCave) center('RECOMEÇA NA TOCA', 82, '#bfe9ff');
-  if (deadT > 40) button(BTN.restart.x, BTN.restart.y, BTN.restart.w, 'REINICIAR', (tick >> 4) & 1);
+  if (deadT > 40) { button(BTN.restart.x, BTN.restart.y, BTN.restart.w, 'REINICIAR', (tick >> 4) & 1); button(BTN.dmenu.x, BTN.dmenu.y, BTN.dmenu.w, 'MENU', 0); }
 }
 function drawEnd() {
   sg.fillStyle = '#0f1722'; sg.fillRect(0, 0, W, H);
@@ -776,6 +783,7 @@ stage.addEventListener('pointerdown', e => {
   const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const inB = b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + 15;
   if (mode === 'dead' && deadT > 40 && inB(BTN.restart)) restart();
+  else if (mode === 'dead' && deadT > 40 && inB(BTN.dmenu)) window.location.href = window.ROTAS.menu;
   else if (mode === 'end') advance();
   else if (mode === 'intro') advance();
 });

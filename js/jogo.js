@@ -257,7 +257,7 @@ function button(x, y, w, label, hot) {
   sg.fillStyle = '#3b2314'; sg.fillRect(x - 1, y - 1, w + 2, 16); sg.fillStyle = hot ? '#d9984f' : '#c98a4a'; sg.fillRect(x, y, w, 14); sg.fillStyle = '#e8b676'; sg.fillRect(x, y, w, 1);
   sg.fillStyle = '#6b3f1c'; sg.fillRect(x, y + 13, w, 1); G.drawText(sg, label, x + Math.round((w - G.textWidth(label)) / 2), y + 5, '#fff6d8');
 }
-const BTN = { restart: { x: 40, y: 104, w: 80 }, next: { x: 24, y: 98, w: 112 }, again: { x: 14, y: 118, w: 62 }, menu: { x: 84, y: 118, w: 62 } };
+const BTN = { restart: { x: 14, y: 108, w: 62 }, dmenu: { x: 84, y: 108, w: 62 }, next: { x: 24, y: 98, w: 112 }, again: { x: 14, y: 118, w: 62 }, menu: { x: 84, y: 118, w: 62 } };
 function drawIntro() {
   sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H);
   const lines = G.wrapText(INTRO.slice(0, introN).toUpperCase() + (introN < INTRO.length ? '' : ''), 33), full = G.wrapText(INTRO.toUpperCase(), 33);
@@ -270,7 +270,7 @@ function drawDead() {
   if (deadT < 20) return;
   const by = S.deadBy, msg = by === 'panela' ? MSG_PANELA : by === 'pipoca' ? MSG_PIPOCA : (S.cat.x > F.stage2[0] && S.cat.x < F.stage2[1] && by === 'fogo') ? MSG_JOAO : MSG_CHICO;
   G.wrapText(msg.toUpperCase(), 30).forEach((ln, i) => center(ln, 40 + i * 10, '#ffe9a8'));
-  if (deadT > 40) button(BTN.restart.x, BTN.restart.y, BTN.restart.w, 'REINICIAR', (tick >> 4) & 1);
+  if (deadT > 40) { button(BTN.restart.x, BTN.restart.y, BTN.restart.w, 'REINICIAR', (tick >> 4) & 1); button(BTN.dmenu.x, BTN.dmenu.y, BTN.dmenu.w, 'MENU', 0); }
 }
 function drawEnd() {
   sg.fillStyle = '#0f1722'; sg.fillRect(0, 0, W, H);
@@ -300,6 +300,7 @@ stage.addEventListener('pointerdown', e => {
   const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const inB = b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + 15;
   if (mode === 'dead' && deadT > 40 && inB(BTN.restart)) startRun();
+  else if (mode === 'dead' && deadT > 40 && inB(BTN.dmenu)) window.location.href = window.ROTAS.menu;
   else if (mode === 'end') { if (inB(BTN.next)) goNext(); else if (inB(BTN.again)) startRun(); else if (inB(BTN.menu)) window.location.href = window.ROTAS.menu; }
   else if (mode === 'intro') advance();
 });

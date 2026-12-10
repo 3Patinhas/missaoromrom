@@ -102,11 +102,13 @@ const front = mk(W, H), f = front.getContext('2d');
     f.fillStyle = '#7a4f26'; f.fillRect(x + 3, 35, 1, 16);
   });
   // arbustos floridos junto à cerca
-  [[14, 60, 9], [118, 58, 7], [58, 57, 6]].forEach(([bx, by, br]) => {
-    ell(f, bx, by + 2, br + 2, 3, 'rgba(20,50,20,0.25)');
-    ell(f, bx, by - 2, br, br - 2, '#2f8a3c'); ell(f, bx - br / 2, by - 4, br / 2, br / 2 - 1, '#46ab50'); ell(f, bx + br / 2, by - 1, br / 2, br / 2, '#278034');
-    ['#ff7aa8', '#fff', '#ffd84a'].forEach((c, i) => { f.fillStyle = c; f.fillRect(bx - br + 2 + i * (br - 1), by - 4 + (i % 2) * 3, 2, 2); });
-  });
+  G.drawBush = (c, bx, by, br) => {
+    ell(c, bx, by + 2, br + 2, 3, 'rgba(20,50,20,0.25)');
+    ell(c, bx, by - 2, br, br - 2, '#2f8a3c'); ell(c, bx - br / 2, by - 4, br / 2, br / 2 - 1, '#46ab50'); ell(c, bx + br / 2, by - 1, br / 2, br / 2, '#278034');
+    ['#ff7aa8', '#fff', '#ffd84a'].forEach((col, i) => { c.fillStyle = col; c.fillRect(bx - br + 2 + i * (br - 1), by - 4 + (i % 2) * 3, 2, 2); });
+  };
+  G.BUSH = { x: 118, y: 58, br: 7 };                    // arbusto do canto superior direito (interativo: sai um rato)
+  [[14, 60, 9], [118, 58, 7], [58, 57, 6]].forEach(([bx, by, br]) => G.drawBush(f, bx, by, br));
   // flores, cogumelos, pedras
   const colors = ['#ff6b8b', '#ffd84a', '#ffffff', '#b78cff', '#ff9a3c'];
   for (let i = 0, n = 0; i < 400 && n < 40; i++) {

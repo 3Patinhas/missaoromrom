@@ -27,7 +27,8 @@ const lastP = plats[plats.length - 1];
 const FY = lastP.y + 146;                                   // chão
 const POST = { x: lastP.x + lastP.w + 6, y1: lastP.y - 6, y2: FY };
 const RUG = { x: POST.x + 22, w: 104 }; RUG.cx = RUG.x + RUG.w / 2;
-const WW = RUG.x + RUG.w + 18, HH = FY + 16;
+const CHAIR = { cx: RUG.x + RUG.w + 32 };
+const WW = RUG.x + RUG.w + 60, HH = FY + 16;
 plats.forEach((p, i) => { p.x0 = p.x; p.y0 = p.y; p.sp = 0.016 + (i % 3) * 0.002; p.ph = i * 1.7; });
 
 const stat = plats.filter(p => p.k === 'S');
@@ -41,7 +42,7 @@ plats.forEach((p, i) => {
   if (n && n.y - p.y >= 34) treats.push([Math.round((p.x + p.w + n.x0) / 2), Math.round((p.y + n.y) / 2 - 4)]);
 });
 for (let k = 0; k < 7; k++) treats.push([LP.x + 40 + k * 55, LP.y - (k % 2 ? 34 : 14)]);   // petiscos ao longo da reta
-const FASE2 = G.FASE2 = { W: WW, H: HH, FY, plats, POST, RUG, CATNIP, FEATHER, treats, start: { x: 27, y: 50 }, FALL: 72 };
+const FASE2 = G.FASE2 = { CHAIR, W: WW, H: HH, FY, plats, POST, RUG, CATNIP, FEATHER, treats, start: { x: 27, y: 50 }, FALL: 72 };
 const TOTAL = treats.length + FEATHER.length * 3;
 
 /* =====================  ARTE  ===================== */
@@ -215,16 +216,57 @@ function drawPost(ctx, S, tick) {
   rr(ctx, x - 1, POST.y1 - 2, 8, 3, '#5a3d22'); rr(ctx, x - 5, POST.y2 - 4, 16, 4, '#6b4a2a'); rr(ctx, x - 5, POST.y2 - 4, 16, 1, '#8a6a42');
   S.marks.forEach(m => { rr(ctx, x + m[1], m[0], 1, 3, '#e8d5a8'); });
 }
-function drawRug(ctx, S, tick) {
+function drawRug(ctx, S, tick) {                           // tapete cor de champanhe
   const x = RUG.x, w = RUG.w, y = FY - 7;
-  rr(ctx, x, y + 1, w, 7, '#5a2a3a'); rr(ctx, x + 2, y, w - 4, 7, '#a5465f');
-  for (let i = 4; i < w - 4; i += 8) { rr(ctx, x + i, y + 1, 4, 5, '#c8627c'); rr(ctx, x + i + 1, y + 2, 2, 1, '#f4c6d2'); }
-  rr(ctx, x + 2, y, w - 4, 1, '#d9788f');
-  for (let i = 0; i < w; i += 3) { rr(ctx, x + i, y + 8, 1, 2, '#f1ead8'); }
-  if (!S.rugOpen) {                                          // saliência se mexendo
-    const bx = RUG.cx + Math.round(Math.sin(tick / 30) * 7), bh = 8 + Math.round(Math.sin(tick / 9) * 1.4);
-    ell(ctx, bx, FY - 6, 11, bh, '#7a3045'); ell(ctx, bx, FY - 6, 10, bh - 1, '#a5465f'); ell(ctx, bx - 2, FY - 6 - 2, 5, Math.max(1, bh - 5), '#c8627c');
-  } else { rr(ctx, RUG.cx - 7, FY - 8, 15, 2, '#2e1d1a'); }
+  rr(ctx, x, y + 1, w, 7, '#a9915f'); rr(ctx, x + 2, y, w - 4, 7, '#e8d6b3');
+  for (let i = 4; i < w - 4; i += 8) { rr(ctx, x + i, y + 1, 4, 5, '#d4bd90'); rr(ctx, x + i + 1, y + 2, 2, 1, '#f7eed6'); }
+  rr(ctx, x + 2, y, w - 4, 1, '#f6ecd2'); rr(ctx, x + 2, y + 6, w - 4, 1, '#c9b283');
+  for (let i = 0; i < w; i += 3) { rr(ctx, x + i, y + 8, 1, 2, '#cdb88a'); }
+  if (!S.rugOpen) drawBump(ctx, S.lb, tick);
+  else { rr(ctx, RUG.cx - 7, FY - 8, 15, 2, '#2e1d1a'); }
+  drawChair(ctx, tick);
+}
+/* a Luna debaixo do tapete: fica parada respirando, anda aos poucos (corpo e cabeça fazendo ondinhas), às vezes se debate */
+function newBump() { return { x: RUG.cx, tx: RUG.cx, mode: 'rest', t: 0, dur: 70, dir: 1, ph: 0, hh: 0 }; }
+function updateBump(l) {
+  l.t++; l.ph += l.mode === 'move' ? 0.32 : l.mode === 'fight' ? 0.7 : 0.07;
+  if (l.mode === 'move') {
+    const d = l.tx - l.x, sp = Math.min(0.55, Math.abs(d) * 0.08 + 0.12) * (0.55 + 0.45 * Math.max(0, Math.sin(l.ph)));   // anda em "passinhos"
+    l.x += Math.sign(d) * Math.min(Math.abs(d), sp); l.dir = d >= 0 ? 1 : -1;
+    if (Math.abs(d) < 0.6) { l.mode = 'rest'; l.t = 0; l.dur = 50 + ((Math.random() * 110) | 0); }
+  } else if (l.t > l.dur) {
+    const r = Math.random(), lo = RUG.x + 18, hi = RUG.x + RUG.w - 18;
+    if (l.mode === 'fight' || r < 0.55) { l.mode = 'move'; l.t = 0; l.dir = Math.random() < 0.5 ? -1 : 1; if (l.x < lo + 8) l.dir = 1; if (l.x > hi - 8) l.dir = -1; l.tx = Math.min(hi, Math.max(lo, l.x + l.dir * (12 + Math.random() * 34))); }
+    else if (r < 0.8) { l.mode = 'fight'; l.t = 0; l.dur = 34; }
+    else { l.mode = 'rest'; l.t = 0; l.dur = 50 + ((Math.random() * 110) | 0); l.dir = -l.dir; }
+  }
+}
+function drawBump(ctx, l, tick) {
+  const mv = l.mode === 'move', ft = l.mode === 'fight', br = Math.sin(l.ph);
+  const hb = 7 + (mv ? 1.5 * br : ft ? 3 * Math.abs(Math.sin(l.ph)) : 0.7 * br), hh = 6 + (mv ? 1.6 * Math.sin(l.ph + 1.7) : ft ? 2.5 * Math.abs(Math.sin(l.ph + 0.9)) : 0.5 * br);
+  const bx = Math.round(l.x - l.dir * 4 + (ft ? Math.sin(l.ph * 1.3) * 1.2 : 0)), hx = Math.round(l.x + l.dir * 7 + (ft ? Math.sin(l.ph * 1.3) * 1.2 : 0));
+  [[bx, 9, hb], [hx, 6, hh]].forEach(([cx, rx, h]) => {
+    h = Math.max(2, Math.round(h)); ell(ctx, cx, FY - 6, rx + 1, h, '#a9915f'); ell(ctx, cx, FY - 6, rx, h - 1, '#dcc79e'); ell(ctx, cx - 1, FY - 7 - (h >> 2), Math.max(2, rx - 4), Math.max(1, h - 4), '#f1e3c4');
+  });
+}
+function drawChair(ctx, tick) {                           // cadeira de madeira escura com estofado vermelho; a Mia dorme em cima
+  const cx = CHAIR.cx, ys = FY - 21, W0 = '#33200f', W1 = '#4f3420', W2 = '#24150a';
+  [[-8, 4], [8, 4]].forEach(([dx, w]) => rr(ctx, cx + dx - (w >> 1) - 1, FY - 2, w + 2, 2, 'rgba(60,40,20,0.25)'));
+  rr(ctx, cx - 9, ys + 6, 3, 15, W2); rr(ctx, cx + 7, ys + 6, 3, 15, W2);                                   // pernas de trás (mais escuras)
+  rr(ctx, cx - 11, ys - 33, 3, 33, W0); rr(ctx, cx - 11, ys - 33, 1, 33, W1); rr(ctx, cx + 9, ys - 33, 3, 33, W0); rr(ctx, cx + 9, ys - 33, 1, 33, W1);   // espaldar: postes
+  rr(ctx, cx - 11, ys - 33, 23, 3, W0); rr(ctx, cx - 11, ys - 33, 23, 1, W1);                               // travessa de cima
+  rr(ctx, cx - 4, ys - 30, 2, 20, W0); rr(ctx, cx + 1, ys - 30, 2, 20, W0);                                  // ripas do meio
+  rr(ctx, cx - 8, ys - 24, 17, 2, W0); rr(ctx, cx - 8, ys - 18, 17, 2, W0); rr(ctx, cx - 8, ys - 24, 17, 1, W1);   // grade
+  rr(ctx, cx - 12, ys + 3, 25, 4, W0); rr(ctx, cx - 12, ys + 3, 25, 1, W1);                                  // travessa sob o assento
+  rr(ctx, cx - 11, ys + 6, 4, 21, W0); rr(ctx, cx - 11, ys + 6, 1, 21, W1); rr(ctx, cx + 8, ys + 6, 4, 21, W0); rr(ctx, cx + 8, ys + 6, 1, 21, W1);   // pernas da frente
+  rr(ctx, cx - 13, ys - 2, 27, 6, '#7a1a22'); rr(ctx, cx - 12, ys - 3, 25, 5, '#b3262f'); rr(ctx, cx - 12, ys - 3, 25, 1, '#d4424a');         // estofado vermelho
+  rr(ctx, cx - 5, ys - 1, 3, 1, '#8c1d25'); rr(ctx, cx + 4, ys, 3, 1, '#d4424a'); rr(ctx, cx + 11, ys - 1, 1, 3, '#f1ead8');               // desgaste / fiapo
+  const tail = ((tick / 24) | 0) % 2 ? 'A' : 'B', mx = cx - 1, my = ys - 3 - (((tick / 40) | 0) % 2 ? 0 : 0);
+  drawCatSprite(MIA, mx, my, -1, 'lie', tail);                                                              // Mia dormindo, cabeça para o tapete
+  for (let k = 0; k < 3; k++) {                                                                             // zzz subindo da cabeça
+    const ph = (((tick / 16) + k * 7) % 21) / 21; if (ph > 0.92) continue;
+    G.drawTextOutlined(ctx, 'Z', Math.round(mx - 9 - ph * 7), Math.round(my - 10 - ph * 28), '#fff', '#1b2a3a');
+  }
 }
 
 /* =====================  ÁUDIO  ===================== */
@@ -255,7 +297,7 @@ const GRAV = 0.28, MAXFALL = 5.2, JUMP = -4.7, RUN = 1.25;
 const INTRO = 'Tina acorda no alto da gatificação, sem saber como foi parar lá. Lá embaixo, algo se mexe debaixo do tapete. Hora de descer, com muito cuidado!';
 const MSGS = ['Tina não calculou essa distância direito', 'Pensei que os gatos sempre caíssem de pé', 'Alguém anotou a placa?!', 'Essas plataformas são muito escorregadias'];
 const MSG_JOAO = 'João não apertou bem esses parafusos mesmo..';
-const TINA = G.CATS[1], LUNA = G.CATS[2];
+const MIA = G.CATS[0], TINA = G.CATS[1], LUNA = G.CATS[2];
 const solid = p => p.k !== 'L' || p.st !== 'gone' && p.st !== 'fall';
 const floorP = { id: 99, k: 'F', x: 0, y: FY, w: WW, dx: 0, dy: 0 };
 
@@ -268,7 +310,7 @@ function newRun() {
     P: plats.map(p => ({ ...p, st: 'ok', t: 0, vy: 0, dx: 0, dy: 0 })).concat([{ ...floorP }]),
     treats: treats.map(([x, y]) => ({ x, y, got: false })), got: 0, combo: 0,
     nip: CATNIP.map(o => ({ ...o, used: false })), fea: FEATHER.map(o => ({ ...o, used: false })),
-    safe: { x: FASE2.start.x, y: FASE2.start.y }, marks: [], rugOpen: false, luna: null, msg: 0, text: MSGS[0],
+    safe: { x: FASE2.start.x, y: FASE2.start.y }, marks: [], rugOpen: false, lb: newBump(), luna: null, msg: 0, text: MSGS[0],
     lz: { plane: null, cheese: [], yarn: [], pT: 80, yT: 150, alt: 0 }, cam: { x: 0, y: 0 }, shake: 0, parts: [], floats: [], jbuf: 0, hint: null, deadBy: null, t: 0, frozen: null
   };
   S.cam.x = Math.max(0, S.cat.x - 64); S.cam.y = Math.max(0, S.cat.y - 84);
@@ -287,9 +329,9 @@ function updatePlatforms() {
       p.dx = nx - p.x; p.dy = ny - p.y; p.x = nx; p.y = ny;
     } else if (p.k === 'L') {
       if (p.st === 'ok') { if (S.cat.ride === p) { p.st = 'shake'; p.t = 0; sfx.creak(); } }
-      else if (p.st === 'shake') { if (++p.t > 34) { p.st = 'fall'; p.vy = 0; sfx.crash(); if (S.cat.ride === p) { S.cat.bubble = { text: 'JOÃO!', t: 50 }; S.cat.gaveWay = true; } } }
-      else if (p.st === 'fall') { p.vy += 0.3; p.y += p.vy; p.dy = p.vy; if (p.y > FY + 30) { p.st = 'gone'; p.t = 0; } }
-      else if (p.st === 'gone') { if (++p.t > 240) { p.st = 'back'; p.y = p.y0; p.t = 0; } }
+      else if (p.st === 'shake') { if (++p.t > 34) { p.st = 'fall'; p.vy = 0; p.tf = 0; sfx.crash(); if (S.cat.ride === p) { S.cat.bubble = { text: 'JOÃO!', t: 50 }; S.cat.gaveWay = true; } } }
+      else if (p.st === 'fall') { p.tf++; p.vy += 0.3; p.y += p.vy; p.dy = p.vy; if (p.y > FY + 30) { p.st = 'gone'; p.t = 0; } }
+      else if (p.st === 'gone') { if (++p.tf >= 150) { p.st = 'back'; p.y = p.y0; p.t = 0; } }   // volta 2,5 s depois de ceder
       else if (p.st === 'back') { if (++p.t > 24) p.st = 'ok'; }
     }
   });
@@ -426,6 +468,7 @@ function jumpPress() { audio(); jumpHeld = true; if (mode === 'play') S.jbuf = 7
 
 function update() {
   tick++; if (fade > 0) fade--;
+  if (S && !S.rugOpen) updateBump(S.lb);
   if (mode === 'intro') { if (introN < INTRO.length && tick % 2 === 0) { introN++; if (introN % 3 === 0) sfx.blip(); } return; }
   if (mode === 'dead') { deadT++; return; }
   if (mode === 'end') return;
@@ -491,7 +534,7 @@ function button(x, y, w, label, hot) {
   sg.fillStyle = '#3b2314'; sg.fillRect(x - 1, y - 1, w + 2, 16); sg.fillStyle = hot ? '#d9984f' : '#c98a4a'; sg.fillRect(x, y, w, 14); sg.fillStyle = '#e8b676'; sg.fillRect(x, y, w, 1);
   sg.fillStyle = '#6b3f1c'; sg.fillRect(x, y + 13, w, 1); G.drawText(sg, label, x + Math.round((w - G.textWidth(label)) / 2), y + 5, '#fff6d8');
 }
-const BTN = { restart: { x: 40, y: 104, w: 80 }, next: { x: 24, y: 98, w: 112 }, again: { x: 14, y: 118, w: 62 }, menu: { x: 84, y: 118, w: 62 } };
+const BTN = { restart: { x: 14, y: 108, w: 62 }, dmenu: { x: 84, y: 108, w: 62 }, next: { x: 24, y: 98, w: 112 }, again: { x: 14, y: 118, w: 62 }, menu: { x: 84, y: 118, w: 62 } };
 function drawIntro() {
   sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H);
   const full = G.wrapText(INTRO.toUpperCase(), 33); let used = 0;
@@ -502,7 +545,7 @@ function drawDead() {
   drawPlay(); const a = Math.min(0.78, deadT / 30 * 0.78); sg.fillStyle = 'rgba(8,10,16,' + a + ')'; sg.fillRect(0, 0, W, H);
   if (deadT < 20) return;
   G.wrapText(S.text.toUpperCase(), 30).forEach((ln, i) => center(ln, 40 + i * 10, '#ffe9a8'));
-  if (deadT > 40) button(BTN.restart.x, BTN.restart.y, BTN.restart.w, 'REINICIAR', (tick >> 4) & 1);
+  if (deadT > 40) { button(BTN.restart.x, BTN.restart.y, BTN.restart.w, 'REINICIAR', (tick >> 4) & 1); button(BTN.dmenu.x, BTN.dmenu.y, BTN.dmenu.w, 'MENU', 0); }
 }
 function drawEnd() {
   sg.fillStyle = '#0f1722'; sg.fillRect(0, 0, W, H);
@@ -532,6 +575,7 @@ stage.addEventListener('pointerdown', e => {
   const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const inB = b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + 15;
   if (mode === 'dead' && deadT > 40 && inB(BTN.restart)) startRun();
+  else if (mode === 'dead' && deadT > 40 && inB(BTN.dmenu)) window.location.href = window.ROTAS.menu;
   else if (mode === 'end') { if (inB(BTN.next)) goNext(); else if (inB(BTN.again)) startRun(); else if (inB(BTN.menu)) window.location.href = window.ROTAS.menu; }
   else if (mode === 'intro') advance();
 });
